@@ -1,4 +1,4 @@
-# AI Research Assistant
+# DescriberAI
 
 Stage 1 MVP for a citation-aware PDF RAG assistant. Upload a single PDF, index it once, and ask grounded questions against the most relevant chunks.
 
@@ -53,5 +53,3 @@ The frontend expects the API at `http://localhost:8000` by default.
 - Files are stored under `backend/storage/uploads`
 - FAISS indexes are stored under `backend/storage/faiss/<document_id>`
 - SQLite database defaults to `backend/storage/app.db`
-
-# DescriberAI
