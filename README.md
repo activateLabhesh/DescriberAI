@@ -53,3 +53,5 @@ The frontend expects the API at `http://localhost:8000` by default.
 - Files are stored under `backend/storage/uploads`
 - FAISS indexes are stored under `backend/storage/faiss/<document_id>`
 - SQLite database defaults to `backend/storage/app.db`
+
+# DescriberAI
