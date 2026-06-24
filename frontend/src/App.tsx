@@ -70,7 +70,7 @@ export default function App() {
           <div className="absolute inset-0 bg-[linear-gradient(120deg,transparent_0%,rgba(245,239,226,0.08)_45%,transparent_85%)]" />
           <div className="relative space-y-8">
             <div className="space-y-3">
-              <p className="text-xs uppercase tracking-[0.35em] text-parchment/60">Stage 1 MVP</p>
+              <p className="text-xs uppercase tracking-[0.35em] text-parchment/60">DescriberAI</p>
               <h1 className="max-w-xl font-display text-4xl leading-tight text-parchment sm:text-5xl">
                 Ask better questions than a PDF was ever designed to answer.
               </h1>

@@ -4,6 +4,8 @@ Stage 1 MVP for a citation-aware PDF RAG assistant. Upload a single PDF, index i
 
 The current retrieval pipeline includes text cleaning, recursive chunking, MMR-based retrieval diversification, grounded prompting, and citation snippets.
 
+The locked Stage 1 product contract lives in `docs/stage-1-contract.md`.
+
 ## Stack
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS, TanStack Query
@@ -47,6 +49,15 @@ The frontend expects the API at `http://localhost:8000` by default.
 - `POST /upload` with multipart `file`
 - `POST /chat` with `{ "document_id": "...", "question": "..." }`
 - `GET /documents/{document_id}`
+
+## Product Contract
+
+- one active document at a time
+- soft replace when a new document is uploaded
+- browser-persisted client settings
+- chunked plain-text streaming reserved for the Stage 1 streaming phase
+
+See `docs/stage-1-contract.md` for the full contract.
 
 ## Notes
 
