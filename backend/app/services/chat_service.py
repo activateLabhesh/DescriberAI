@@ -1,4 +1,7 @@
 from fastapi import HTTPException
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import PromptTemplate
+from langchain_core.runnables import RunnableLambda
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -27,10 +30,29 @@ When answering:
 """
 
 
+RAG_PROMPT = PromptTemplate.from_template(
+    """{system_prompt}
+Document: {document_name}
+
+Context:
+
+{context}
+
+Question: {question}
+
+Answer using only the context above. If the context is insufficient, return the fallback sentence exactly as written in the instructions."""
+)
+
+
 class ChatService:
     def __init__(self) -> None:
         self.settings = get_settings()
         self.vector_store = VectorStore()
+        self.rag_chain = (
+            RAG_PROMPT
+            | RunnableLambda(lambda prompt: get_llm_service().answer(prompt.to_string()))
+            | StrOutputParser()
+        )
 
     def answer_question(self, db: Session, document_id: str, question: str) -> ChatResponse:
         document = db.scalar(select(Document).where(Document.id == document_id))
@@ -66,13 +88,12 @@ class ChatService:
 
         context_text = "\n\n".join(context_sections)
 
-        prompt = (
-            f"{SYSTEM_PROMPT}\n"
-            f"Document: {document.filename}\n\n"
-            f"Context:\n\n{context_text}\n\n"
-            f"Question: {question}\n\n"
-            "Answer using only the context above. If the context is insufficient, return the fallback sentence exactly as written in the instructions."
+        answer = self.rag_chain.invoke(
+            {
+                "system_prompt": SYSTEM_PROMPT,
+                "document_name": document.filename,
+                "context": context_text,
+                "question": question,
+            }
         )
-
-        answer = get_llm_service().answer(prompt)
         return ChatResponse(answer=answer, citations=citations)
