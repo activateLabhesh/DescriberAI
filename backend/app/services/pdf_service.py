@@ -1,25 +1,10 @@
-from dataclasses import dataclass
 import re
 
 import fitz
+from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from ..config import get_settings
-
-
-@dataclass
-class PageText:
-    page_number: int
-    text: str
-    section: str | None = None
-
-
-@dataclass
-class ChunkPayload:
-    page_number: int
-    chunk_index: int
-    section: str | None
-    text: str
 
 
 class PDFService:
@@ -31,7 +16,7 @@ class PDFService:
             separators=["\n\n", "\n", ". ", " ", ""],
         )
 
-    def extract_pages(self, file_path: str) -> list[PageText]:
+    def extract_pages(self, file_path: str) -> list[Document]:
         document = fitz.open(file_path)
         raw_pages: list[tuple[int, list[str]]] = []
         try:
@@ -42,34 +27,37 @@ class PDFService:
             document.close()
 
         header_lines, footer_lines = self._detect_repeated_margin_lines(raw_pages)
-        pages: list[PageText] = []
+        pages: list[Document] = []
         for page_number, raw_lines in raw_pages:
             cleaned_lines = self._clean_lines(raw_lines, header_lines, footer_lines)
             text = self._merge_lines(cleaned_lines)
             if text:
                 pages.append(
-                    PageText(
-                        page_number=page_number,
-                        text=text,
-                        section=self._extract_section(cleaned_lines),
+                    Document(
+                        page_content=text,
+                        metadata={
+                            "page_number": page_number,
+                            "section": self._extract_section(cleaned_lines),
+                        },
                     )
                 )
         return pages
 
-    def create_chunks(self, pages: list[PageText]) -> list[ChunkPayload]:
-        chunks: list[ChunkPayload] = []
+    def create_chunks(self, pages: list[Document]) -> list[Document]:
+        chunks: list[Document] = []
         for page in pages:
-            split_text = self.splitter.split_text(page.text)
+            split_text = self.splitter.split_text(page.page_content)
             for index, chunk in enumerate(split_text, start=1):
                 cleaned = chunk.strip()
                 if not cleaned:
                     continue
                 chunks.append(
-                    ChunkPayload(
-                        page_number=page.page_number,
-                        chunk_index=index,
-                        section=page.section,
-                        text=cleaned,
+                    Document(
+                        page_content=cleaned,
+                        metadata={
+                            **page.metadata,
+                            "chunk_index": index,
+                        },
                     )
                 )
         return chunks
