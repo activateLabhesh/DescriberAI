@@ -48,7 +48,7 @@ class DocumentService:
             if not chunks:
                 raise HTTPException(status_code=400, detail="No chunks could be created from the PDF")
 
-            texts = [chunk.text for chunk in chunks]
+            texts = [chunk.page_content for chunk in chunks]
             embeddings = get_embedding_service().embed_documents(texts)
 
             db.query(Chunk).filter(Chunk.document_id == document_id).delete()
@@ -56,9 +56,9 @@ class DocumentService:
                 [
                     Chunk(
                         document_id=document_id,
-                        page_number=chunk.page_number,
-                        chunk_index=chunk.chunk_index,
-                        text=chunk.text,
+                        page_number=chunk.metadata["page_number"],
+                        chunk_index=chunk.metadata["chunk_index"],
+                        text=chunk.page_content,
                     )
                     for chunk in chunks
                 ]
@@ -67,10 +67,10 @@ class DocumentService:
             metadata = [
                 {
                     "document_id": document_id,
-                    "page": chunk.page_number,
-                    "chunk": chunk.chunk_index,
-                    "section": chunk.section,
-                    "text": chunk.text,
+                    "page": chunk.metadata["page_number"],
+                    "chunk": chunk.metadata["chunk_index"],
+                    "section": chunk.metadata.get("section"),
+                    "text": chunk.page_content,
                 }
                 for chunk in chunks
             ]
