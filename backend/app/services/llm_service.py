@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-import google.generativeai as genai
+from google import genai
 from openai import OpenAI
 
 from ..config import get_settings
@@ -18,8 +18,7 @@ class LLMService:
         elif provider == "gemini":
             if not self.settings.gemini_api_key:
                 raise ValueError("GEMINI_API_KEY is required when LLM_PROVIDER=gemini")
-            genai.configure(api_key=self.settings.gemini_api_key)
-            self.client = genai.GenerativeModel(model_name=self.settings.gemini_chat_model)
+            self.client = genai.Client(api_key=self.settings.gemini_api_key)
         else:
             raise ValueError(f"Unsupported LLM provider: {self.settings.llm_provider}")
 
@@ -32,7 +31,7 @@ class LLMService:
             )
             return response.choices[0].message.content or "No answer returned."
 
-        response = self.client.generate_content(prompt)
+        response = self.client.models.generate_content(model=self.settings.gemini_chat_model, contents=prompt)
         return response.text or "No answer returned."
 
 
