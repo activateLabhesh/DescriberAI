@@ -1,6 +1,7 @@
 from functools import lru_cache
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from openai import OpenAI
 
 from ..config import get_settings
@@ -18,8 +19,7 @@ class EmbeddingService:
         elif provider == "gemini":
             if not self.settings.gemini_api_key:
                 raise ValueError("GEMINI_API_KEY is required when LLM_PROVIDER=gemini")
-            genai.configure(api_key=self.settings.gemini_api_key)
-            self.client = genai
+            self.client = genai.Client(api_key=self.settings.gemini_api_key)
         else:
             raise ValueError(f"Unsupported LLM provider: {self.settings.llm_provider}")
 
@@ -28,25 +28,22 @@ class EmbeddingService:
             response = self.client.embeddings.create(model=self.settings.openai_embedding_model, input=texts)
             return [item.embedding for item in response.data]
 
-        return [
-            self.client.embed_content(
-                model=self.settings.gemini_embedding_model,
-                content=text,
-                task_type="retrieval_document",
-            )["embedding"]
-            for text in texts
-        ]
+        return [self._embed_gemini(text, task_type="RETRIEVAL_DOCUMENT") for text in texts]
 
     def embed_query(self, text: str) -> list[float]:
         if self.settings.llm_provider.lower() == "openai":
             response = self.client.embeddings.create(model=self.settings.openai_embedding_model, input=text)
             return response.data[0].embedding
 
-        return self.client.embed_content(
+        return self._embed_gemini(text, task_type="RETRIEVAL_QUERY")
+
+    def _embed_gemini(self, text: str, task_type: str) -> list[float]:
+        response = self.client.models.embed_content(
             model=self.settings.gemini_embedding_model,
-            content=text,
-            task_type="retrieval_query",
-        )["embedding"]
+            contents=text,
+            config=types.EmbedContentConfig(task_type=task_type),
+        )
+        return response.embeddings[0].values
 
 
 @lru_cache
